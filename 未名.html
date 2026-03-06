@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>攝影社管理系統 V16 | 數據同步強化版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .active-tab { border-bottom: 4px solid #2563eb; color: #2563eb; font-weight: 800; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        #save-indicator { transition: opacity 0.5s; opacity: 0; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+
+    <div id="login-section" class="flex items-center justify-center min-h-screen">
+        <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md border-t-8 border-blue-900 text-center">
+            <i class="fas fa-camera-retro text-6xl text-blue-900 mb-4"></i>
+            <h1 class="text-2xl font-black mb-6">社團智慧管理 V16</h1>
+            <div class="space-y-4 text-left">
+                <input type="text" id="username" placeholder="帳號" class="w-full px-4 py-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="password" id="password" placeholder="密碼" class="w-full px-4 py-3 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="handleLogin()" class="w-full bg-blue-900 text-white py-3 rounded-xl font-bold hover:bg-blue-600 transition">登入系統</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-system" class="hidden">
+        <nav class="bg-slate-900 text-white p-4 flex justify-between items-center shadow-lg">
+            <div class="flex items-center space-x-2">
+                <div class="bg-blue-600 p-2 rounded-lg shadow-inner"><i class="fas fa-sync-alt"></i></div>
+                <span class="font-bold tracking-tighter">HDUT PHOTO CLUB V16</span>
+            </div>
+            <div id="save-indicator" class="text-[10px] bg-green-500 px-2 py-1 rounded text-white font-bold">已自動存檔</div>
+            <div class="flex items-center space-x-4">
+                <div class="text-right">
+                    <p id="display-name" class="text-sm font-bold"></p>
+                    <p id="display-role" class="text-[10px] text-blue-400 font-bold uppercase"></p>
+                </div>
+                <button onclick="location.reload()" class="bg-slate-800 hover:bg-red-600 px-3 py-1 rounded text-xs transition">登出</button>
+            </div>
+        </nav>
+
+        <div class="bg-white border-b shadow-sm sticky top-0 z-20">
+            <div class="container mx-auto flex overflow-x-auto" id="nav-tabs"></div>
+        </div>
+
+        <main class="container mx-auto p-4 md:p-8">
+            
+            <section id="content-profile" class="tab-content">
+                <div class="flex justify-between items-end mb-6">
+                    <h2 class="text-2xl font-black text-slate-800">個人中心</h2>
+                    <button onclick="changeMyPassword()" class="text-xs text-blue-600 hover:underline">修改個人密碼</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 text-center">
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                        <p class="text-[10px] text-gray-400 font-black mb-1 uppercase tracking-widest">出席率</p>
+                        <p id="my-att" class="text-4xl font-black text-blue-600">--</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                        <p class="text-[10px] text-gray-400 font-black mb-1 uppercase tracking-widest">作業成績</p>
+                        <p id="my-score" class="text-4xl font-black text-purple-600">--</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                        <p class="text-[10px] text-gray-400 font-black mb-1 uppercase tracking-widest">社費繳交</p>
+                        <p id="my-paid" class="text-lg font-bold">--</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                        <p class="text-[10px] text-gray-400 font-black mb-1 uppercase tracking-widest">器材持有</p>
+                        <p id="my-items" class="text-xs font-bold text-slate-500">無</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="content-assets" class="tab-content">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-black text-slate-800">器材資產追蹤</h2>
+                    <button id="admin-add-asset-btn" onclick="addAsset()" class="hidden bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">+ 新增資產</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="asset-container"></div>
+            </section>
+
+            <section id="content-admin" class="tab-content">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-black text-red-600 uppercase italic">Master Control</h2>
+                    <button onclick="resetAllData()" class="text-[10px] text-red-400 border border-red-200 px-2 py-1 rounded hover:bg-red-500 hover:text-white transition">重置系統</button>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+                    <div class="xl:col-span-1 space-y-4">
+                        <div class="bg-white p-6 rounded-3xl shadow border">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold">職位自訂</h3>
+                                <button onclick="addNewRole()" class="text-blue-500 text-[10px] font-bold underline">+ 新增職位</button>
+                            </div>
+                            <div id="role-manager-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                    <div class="xl:col-span-2 bg-white p-6 rounded-3xl shadow border">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-blue-900 text-lg">全社員數據中心</h3>
+                            <button onclick="addNewUser()" class="bg-slate-900 text-white px-4 py-1 rounded-lg text-xs font-bold">＋ 新增成員</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50">
+                                    <tr>
+                                        <th class="p-3 border-b text-gray-400 uppercase">社員資訊</th>
+                                        <th class="p-3 border-b text-gray-400 uppercase">職位分配</th>
+                                        <th class="p-3 border-b text-gray-400 uppercase text-center">出席 / 成績</th>
+                                        <th class="p-3 border-b text-gray-400 uppercase text-center">繳費</th>
+                                        <th class="p-3 border-b text-gray-400 uppercase text-center">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="member-db-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // --- 持久化引擎 ---
+        const DEFAULT_DB = {
+            roles: {
+                "r_admin": { label: "社長", canAdmin: true, canEdit: true },
+                "r_member": { label: "一般社員", canAdmin: false, canEdit: false }
+            },
+            users: [
+                { id: "admin", pass: "123", name: "鄭羽智", role: "r_admin", att: 100, score: 99, isPaid: true }
+            ],
+            assets: [
+                { id: 1, name: "Canon R6 II", borrower: null },
+                { id: 2, name: "Sony 24-70 GM", borrower: null }
+            ]
+        };
+
+        let db = JSON.parse(localStorage.getItem('hdutClubDB_v16')) || DEFAULT_DB;
+        let currentUser = null;
+
+        function syncAndSave() {
+            localStorage.setItem('hdutClubDB_v16', JSON.stringify(db));
+            
+            // 視覺回饋
+            const indicator = document.getElementById('save-indicator');
+            indicator.style.opacity = '1';
+            setTimeout(() => indicator.style.opacity = '0', 2000);
+
+            // 確保 currentUser 的參考是最新的
+            if (currentUser) {
+                currentUser = db.users.find(u => u.id === currentUser.id);
+            }
+            refreshUI();
+        }
+
+        // --- 登入控制 ---
+        function handleLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            const found = db.users.find(x => x.id === u && x.pass === p);
+            if (found) { 
+                currentUser = found; 
+                initSystem(); 
+            } else { alert("帳號或密碼錯誤！"); }
+        }
+
+        function initSystem() {
+            document.getElementById('login-section').classList.add('hidden');
+            document.getElementById('main-system').classList.remove('hidden');
+            refreshUI();
+            showTab('profile');
+        }
+
+        // --- UI 渲染引擎 ---
+        function refreshUI() {
+            if (!currentUser) return;
+            
+            // 更新導航與個人標籤
+            document.getElementById('display-name').innerText = currentUser.name;
+            document.getElementById('display-role').innerText = db.roles[currentUser.role] ? db.roles[currentUser.role].label : "已停用職位";
+
+            const nav = document.getElementById('nav-tabs');
+            const p = db.roles[currentUser.role] || { canAdmin: false, canEdit: false };
+            
+            nav.innerHTML = `<button onclick="showTab('profile')" id="btn-profile" class="px-8 py-5 text-sm active-tab">我的資訊</button>`;
+            nav.innerHTML += `<button onclick="showTab('assets')" id="btn-assets" class="px-8 py-5 text-sm text-gray-500">器材資產</button>`;
+            if (p.canAdmin) {
+                nav.innerHTML += `<button onclick="showTab('admin')" id="btn-admin" class="px-8 py-5 text-sm text-red-600 font-black italic">後台總機</button>`;
+                document.getElementById('admin-add-asset-btn').classList.remove('hidden');
+            }
+
+            // 個人中心數據顯示
+            document.getElementById('my-att').innerText = currentUser.att + "%";
+            document.getElementById('my-score').innerText = currentUser.score + "分";
+            document.getElementById('my-paid').innerText = currentUser.isPaid ? "✅ 已繳費" : "❌ 尚未繳費";
+            const items = db.assets.filter(a => a.borrower === currentUser.name).map(a => a.name);
+            document.getElementById('my-items').innerText = items.length > 0 ? items.join(', ') : "無持有物品";
+
+            // 器材模組渲染
+            const assetBox = document.getElementById('asset-container');
+            assetBox.innerHTML = db.assets.map(a => `
+                <div class="bg-white p-5 rounded-3xl shadow-sm border ${a.borrower?'bg-orange-50 border-orange-200':'border-slate-200'}">
+                    <div class="flex justify-between items-center mb-4 font-bold text-slate-800">${a.name}
+                        ${p.canAdmin ? `<button onclick="deleteAsset(${a.id})" class="text-red-300 hover:text-red-500"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-black uppercase ${a.borrower?'text-orange-500':'text-green-500'}">
+                            ${a.borrower ? 'Borrowed by: '+a.borrower : 'Available'}
+                        </span>
+                        ${p.canEdit || p.canAdmin ? `
+                            <button onclick="${a.borrower ? `returnAsset(${a.id})` : `borrowAsset(${a.id})`}" class="px-3 py-1 bg-slate-900 text-white text-[10px] rounded-lg">
+                                ${a.borrower ? '歸還' : '借出'}
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            // 成員管理總表 (核心修正點：確保 input 修改後即時同步)
+            const memList = document.getElementById('member-db-list');
+            memList.innerHTML = db.users.map((u, idx) => `
+                <tr class="border-b hover:bg-slate-50 transition text-slate-700">
+                    <td class="p-4">
+                        <p class="font-bold text-sm">${u.name}</p>
+                        <p class="text-[9px] text-gray-400">ID: ${u.id} / PW: <input type="text" value="${u.pass}" 
+                            onchange="db.users[${idx}].pass=this.value; syncAndSave();" class="w-12 bg-transparent border-b">
+                        </p>
+                    </td>
+                    <td class="p-4">
+                        <select onchange="db.users[${idx}].role=this.value; syncAndSave();" class="border rounded p-1 text-[10px] bg-white">
+                            ${Object.keys(db.roles).map(rk => `<option value="${rk}" ${u.role===rk?'selected':''}>${db.roles[rk].label}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="p-4 text-center space-x-2">
+                        <span class="text-[9px] text-gray-400">出:</span>
+                        <input type="number" value="${u.att}" onchange="db.users[${idx}].att=parseInt(this.value); syncAndSave();" class="w-10 border rounded px-1 text-center font-bold">
+                        <span class="text-[9px] text-gray-400 ml-2">成:</span>
+                        <input type="number" value="${u.score}" onchange="db.users[${idx}].score=parseInt(this.value); syncAndSave();" class="w-10 border rounded px-1 text-center font-bold">
+                    </td>
+                    <td class="p-4 text-center">
+                        <input type="checkbox" ${u.isPaid?'checked':''} onchange="db.users[${idx}].isPaid=!db.users[${idx}].isPaid; syncAndSave();" class="scale-125">
+                    </td>
+                    <td class="p-4 text-center">
+                        <button onclick="removeUser('${u.id}')" class="text-red-300 hover:text-red-500"><i class="fas fa-user-minus"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 職位管理
+            const roleBox = document.getElementById('role-manager-list');
+            roleBox.innerHTML = Object.keys(db.roles).map(rk => `
+                <div class="p-3 bg-slate-50 rounded-2xl border text-[10px]">
+                    <div class="flex justify-between mb-2 font-bold">
+                        <input type="text" value="${db.roles[rk].label}" onchange="db.roles['${rk}'].label=this.value; syncAndSave();" class="border px-1 w-24 rounded">
+                        ${rk!=='r_admin'&&rk!=='r_member' ? `<button onclick="deleteRole('${rk}')" class="text-red-500">刪除</button>` : ''}
+                    </div>
+                    <div class="flex space-x-4">
+                        <label><input type="checkbox" ${db.roles[rk].canEdit?'checked':''} onchange="db.roles['${rk}'].canEdit=!db.roles['${rk}'].canEdit; syncAndSave();"> 編輯權限</label>
+                        <label><input type="checkbox" ${db.roles[rk].canAdmin?'checked':''} onchange="db.roles['${rk}'].canAdmin=!db.roles['${rk}'].canAdmin; syncAndSave();"> 系統總機</label>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 各模組功能 ---
+        function changeMyPassword() {
+            const np = prompt("輸入新密碼:");
+            if (np) {
+                const userInDb = db.users.find(u => u.id === currentUser.id);
+                userInDb.pass = np;
+                syncAndSave();
+                alert("密碼修改成功！");
+            }
+        }
+
+        function borrowAsset(aid) {
+            const name = prompt("借給誰？請輸入姓名:");
+            if (name && db.users.find(u => u.name === name)) {
+                db.assets.find(a => a.id === aid).borrower = name;
+                syncAndSave();
+            } else if (name) { alert("找不到該社員姓名！"); }
+        }
+
+        function returnAsset(aid) {
+            db.assets.find(a => a.id === aid).borrower = null;
+            syncAndSave();
+        }
+
+        function deleteAsset(aid) {
+            if (confirm("刪除此器材？")) { db.assets = db.assets.filter(a => a.id !== aid); syncAndSave(); }
+        }
+
+        function addAsset() {
+            const n = prompt("輸入器材名稱:");
+            if (n) { db.assets.push({ id: Date.now(), name: n, borrower: null }); syncAndSave(); }
+        }
+
+        function addNewRole() {
+            const n = prompt("新職位稱呼 (如: 器材長):");
+            if (n) { db.roles["r_"+Date.now()] = { label: n, canAdmin: false, canEdit: true }; syncAndSave(); }
+        }
+
+        function deleteRole(rk) {
+            if (confirm("刪除職位後，原社員會轉為一般社員。確定嗎？")) {
+                db.users.forEach(u => { if (u.role === rk) u.role = "r_member"; });
+                delete db.roles[rk];
+                syncAndSave();
+            }
+        }
+
+        function addNewUser() {
+            const n = prompt("社員姓名:");
+            const id = prompt("帳號(學號):");
+            if (n && id) {
+                db.users.push({ id, pass: "123", name: n, role: "r_member", att: 0, score: 0, isPaid: false });
+                syncAndSave();
+            }
+        }
+
+        function removeUser(uid) {
+            if (uid === currentUser.id) return alert("不能刪除自己");
+            if (confirm("確定移除社員？")) { db.users = db.users.filter(u => u.id !== uid); syncAndSave(); }
+        }
+
+        function resetAllData() {
+            if (confirm("🚨 這將清除所有紀錄並恢復初始狀態，確定嗎？")) {
+                localStorage.removeItem('hdutClubDB_v16');
+                location.reload();
+            }
+        }
+
+        function showTab(tid) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById('content-' + tid).classList.add('active');
+            document.querySelectorAll('#nav-tabs button').forEach(b => {
+                b.classList.remove('active-tab', 'text-blue-600');
+                b.classList.add('text-gray-500');
+            });
+            document.getElementById('btn-' + tid).classList.add('active-tab', 'text-blue-600');
+        }
+    </script>
+</body>
+</html>
